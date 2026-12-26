@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Exchange Program Game</title>
+<meta name="description" content="Jogo para aprender inglês viajando: escolha o destino, converse com as pessoas e guarde as palavras na mochila.">
+<link rel="canonical" href="https://iamfabri.com/exchange-program-game/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://iamfabri.com/exchange-program-game/">
+<meta property="og:title" content="Exchange Program Game">
+<meta property="og:description" content="Jogo para aprender inglês viajando: escolha o destino, converse com as pessoas e guarde as palavras na mochila.">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://iamfabri.com/exchange-program-game/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+/* --u is 1px on phones and laptops and grows with the screen, so menus stay readable on a 4K TV */
+:root{--u:max(1px,min(100vw / 1280,100vh / 720),min(100vw / 720,100vh / 1280))}
+*{box-sizing:border-box;touch-action:manipulation}
+[hidden]{display:none!important}
+body{margin:0;background:#14183a;font-family:"Trebuchet MS",system-ui,sans-serif;font-size:calc(var(--u)*16);color:#fff;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+.sr{position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* top bar */
+#hud{height:calc(var(--u)*60);flex:none;display:flex;align-items:center;gap:calc(var(--u)*8);padding:0 calc(var(--u)*8);position:relative;z-index:3;background:linear-gradient(#232a63,#161b45);border-bottom:calc(var(--u)*3) solid #ffc83d}
+#info{flex:1;min-width:0;line-height:1.25}
+#place{display:block;font-size:calc(var(--u)*16);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stats{display:flex;flex-wrap:wrap;column-gap:calc(var(--u)*8);font-size:calc(var(--u)*13);color:#dfe3ff}
+#stats>span{white-space:nowrap}
+.home #info{visibility:hidden}.home #menub{display:none}
+@media(max-width:420px){#stats .dest-name{display:none}}
+@media(min-width:700px) and (min-height:501px){#place{font-size:calc(var(--u)*19)}#stats{font-size:calc(var(--u)*15)}}
+@media(max-width:340px){#tb{gap:4px}#tb button{width:44px;height:44px}#info{font-size:12px}#place{font-size:14px}}
+#tb{display:flex;gap:calc(var(--u)*6);margin-left:auto}
+#tb button,#tc button{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*46);height:calc(var(--u)*46);border-radius:50%;border:calc(var(--u)*3) solid #fff;background:linear-gradient(#444d9a,#252b63);box-shadow:0 calc(var(--u)*3) 0 rgba(6,8,30,.55);color:#fff;cursor:pointer;padding:0;flex:none}
+#tb button:active,#tc button:active{transform:translateY(calc(var(--u)*2));box-shadow:none}
+button svg{width:56%;height:56%;fill:currentColor;pointer-events:none}
+#mb .off,#mb.muted .on{display:none}#mb.muted .off{display:block}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:calc(var(--u)*4) solid #ff8a00;outline-offset:2px}
+
+/* game area and touch controls */
+#stage{flex:1;min-height:0;position:relative;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c:focus{outline:none}
+#tc{display:none;justify-content:space-between;gap:calc(var(--u)*8);padding:calc(var(--u)*10) calc(var(--u)*8);padding-bottom:max(calc(var(--u)*10),env(safe-area-inset-bottom));padding-left:max(calc(var(--u)*8),env(safe-area-inset-left));padding-right:max(calc(var(--u)*8),env(safe-area-inset-right))}
+#tc div{display:flex;gap:calc(var(--u)*8)}
+#tc button{width:calc(var(--u)*58);height:calc(var(--u)*58);touch-action:none;pointer-events:auto}
+#tc button:active{background:#ffc83d;color:#14183a}
+#tc button.near{background:linear-gradient(#ffd968,#ffbd24);color:#14183a;border-color:#ff8a00}
+@media(pointer:coarse){#tc{display:flex}}
+.touch #tc{display:flex}
+/* seven buttons have to fit side by side on a narrow phone */
+@media(max-width:480px){#tc div{gap:4px}#tc button{width:min(12.4vw,calc(var(--u)*58));height:min(12.4vw,calc(var(--u)*58));min-width:44px;min-height:44px}}
+@media(max-width:350px){#tc{padding-left:4px;padding-right:4px}#tc div{gap:3px}#tc button{width:40px;height:40px;min-width:40px;min-height:40px}}
+@media(orientation:landscape){
+ #tc{position:fixed;left:0;right:0;bottom:0;pointer-events:none;z-index:1}
+ #tc button{background:rgba(20,24,58,.78)}
+}
+#t{position:absolute;z-index:4;top:calc(var(--u)*8);left:50%;transform:translateX(-50%);background:#ffc83d;color:#14183a;font-weight:bold;padding:calc(var(--u)*7) calc(var(--u)*16);border:calc(var(--u)*2) solid #14183a;border-radius:calc(var(--u)*22);text-align:center;width:max-content;max-width:94%}
+#t:empty{display:none}
+
+/* screens */
+#ui{position:fixed;inset:calc(var(--u)*60) 0 0;z-index:2;display:flex;align-items:center;justify-content:center;background:rgba(14,18,52,.82);padding:calc(var(--u)*8) calc(var(--u)*10);padding-bottom:max(calc(var(--u)*8),env(safe-area-inset-bottom))}
+.home #ui{background:rgba(14,18,52,.5)}
+.box{background:linear-gradient(#fffdf8,#fff5e2);color:#14183a;border-radius:calc(var(--u)*20);padding:calc(var(--u)*16) calc(var(--u)*20);max-width:calc(var(--u)*560);width:100%;max-height:100%;overflow:hidden auto;border:calc(var(--u)*4) solid #ffc83d;box-shadow:0 calc(var(--u)*14) calc(var(--u)*40) rgba(4,6,24,.55);overscroll-behavior:contain}
+.box:focus{outline:none}
+.box h1,.box h2{margin:0 0 calc(var(--u)*8);font-size:calc(var(--u)*22);line-height:1.2}
+.box h3{margin:calc(var(--u)*12) 0 calc(var(--u)*4);font-size:calc(var(--u)*17)}
+.box p{margin:calc(var(--u)*6) 0 calc(var(--u)*10);line-height:1.4}
+.box small{display:block;margin-top:calc(var(--u)*8);color:#4a4a55;line-height:1.5;font-size:calc(var(--u)*13)}
+.opts{display:grid;gap:calc(var(--u)*8)}
+.opt{display:block;width:100%;min-height:calc(var(--u)*44);margin:0;padding:calc(var(--u)*8) calc(var(--u)*14);font-size:calc(var(--u)*16);text-align:left;border:calc(var(--u)*2) solid #14183a;border-radius:calc(var(--u)*13);background:#eef0ff;box-shadow:0 calc(var(--u)*3) 0 rgba(20,24,58,.28);color:#14183a;cursor:pointer}
+.opt:hover:not(:disabled){background:#dfe3ff}
+.opt:active:not(:disabled){transform:translateY(calc(var(--u)*2));box-shadow:none}
+.opt:disabled{cursor:default}
+.opt.main{background:linear-gradient(#ffd968,#ffc02b);font-weight:bold}
+.opt.main:hover{background:#ffd566}
+.ok{background:#7ddc8a!important}.bad{background:#ffb0b0!important}
+.row{display:flex;gap:calc(var(--u)*8);margin-top:calc(var(--u)*10)}
+.row .opt{flex:1;text-align:center;padding-left:calc(var(--u)*8);padding-right:calc(var(--u)*8)}
+.opts+.opts,.opts+.opt,.opt+.opts{margin-top:calc(var(--u)*8)}
+.dest{grid-template-columns:1fr 1fr}
+.dest .opt,.opt.place{display:flex;align-items:center;gap:calc(var(--u)*8);padding-left:calc(var(--u)*7)}
+.thumb{width:calc(var(--u)*50);height:calc(var(--u)*34);flex:none;border-radius:calc(var(--u)*7);border:calc(var(--u)*1.5) solid #14183a}
+.who{display:flex;align-items:center;gap:calc(var(--u)*10)}
+.face{width:calc(var(--u)*58);height:calc(var(--u)*58);flex:none;border-radius:50%;border:calc(var(--u)*3) solid #14183a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--u)*150),1fr));gap:calc(var(--u)*6);margin:calc(var(--u)*8) 0}
+.word{min-height:calc(var(--u)*44);background:#eef0ff;color:#14183a;border:1px solid #c5c9ee;border-radius:calc(var(--u)*8);padding:calc(var(--u)*5) calc(var(--u)*8);font-size:calc(var(--u)*14);text-align:left;cursor:pointer}
+.word:hover{background:#dfe3ff}
+.pic{position:relative;height:clamp(calc(var(--u)*90),28vh,calc(var(--u)*220));border-radius:calc(var(--u)*12);border:calc(var(--u)*2) solid #14183a;margin-bottom:calc(var(--u)*8);overflow:hidden}
+.pic canvas,.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.center{text-align:center;margin:calc(var(--u)*18) 0!important}
+.flag{width:1.5em;height:1em;vertical-align:-.12em;margin-right:.35em;border-radius:2px;box-shadow:0 0 0 1px rgba(20,24,58,.4)}
+.heroes{display:grid;grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*8);margin-bottom:calc(var(--u)*14)}
+.hero{padding:calc(var(--u)*6)}
+.hero canvas{display:block;width:min(100%,34vh);aspect-ratio:1;margin:0 auto;border-radius:50%}
+.hero[aria-pressed=true]{background:linear-gradient(#ffd968,#ffc02b);border-width:calc(var(--u)*5)}
+@media(max-width:420px) and (orientation:portrait){.heroes{grid-template-columns:1fr 1fr}}
+.mini{width:1.7em;height:1.7em;vertical-align:-.5em;margin-right:.3em;border-radius:50%}
+a.opt{text-align:center;text-decoration:none;font-weight:bold;margin-top:calc(var(--u)*8)}
+.invite{margin-top:calc(var(--u)*12);padding-top:calc(var(--u)*8);border-top:calc(var(--u)*2) solid #e6dcc4;text-align:center;font-size:calc(var(--u)*13)}
+.box .invite p{margin:0 0 calc(var(--u)*6);color:#4a4a55}
+.invite a.opt{display:inline-flex;align-items:center;justify-content:center;width:auto;margin:0;font-size:calc(var(--u)*14)}
+.box{--py:calc(var(--u)*16)}
+.box.more::after{content:"▼";position:sticky;bottom:calc(-1 * var(--py));display:block;height:calc(var(--u)*34);margin-top:calc(var(--u)*-34);padding-top:calc(var(--u)*12);text-align:center;font-size:calc(var(--u)*15);color:#14183a;background:linear-gradient(rgba(255,245,226,0),#fff5e2 60%);pointer-events:none}
+.stamp{display:inline-block;border:calc(var(--u)*5) double;border-radius:calc(var(--u)*14);padding:calc(var(--u)*8) calc(var(--u)*16);font-weight:bold;font-size:calc(var(--u)*20);text-align:center;transform:rotate(-8deg);animation:st .5s ease-out}
+/* stamps are tilted, so they need room around them */
+.center .stamp{margin:calc(var(--u)*16) calc(var(--u)*6)}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*16) calc(var(--u)*14);margin:calc(var(--u)*16) 0 calc(var(--u)*26);align-items:center}
+.pg .stamp{animation:none;font-size:calc(var(--u)*14);padding:calc(var(--u)*4) calc(var(--u)*8)}
+.lock{display:block;text-align:center;border:calc(var(--u)*3) dashed #999;border-radius:calc(var(--u)*14);padding:calc(var(--u)*10) calc(var(--u)*6);color:#5c5c66}
+.keys{margin:0;padding-left:calc(var(--u)*18);line-height:1.55}
+.ico{display:inline-block;background:#252b63;border-radius:calc(var(--u)*7);padding:0 calc(var(--u)*5);line-height:1.4}
+summary{cursor:pointer;margin:calc(var(--u)*10) 0;min-height:calc(var(--u)*24)}
+@keyframes st{from{transform:scale(2.4) rotate(-22deg);opacity:0}to{transform:scale(1) rotate(-8deg);opacity:1}}
+@media(prefers-reduced-motion:reduce){.stamp{animation:none}}
+@media(max-width:480px){.box{padding:12px;--py:12px}.box h1,.box h2{font-size:20px}.thumb{width:40px;height:30px}.dest .opt{padding-left:5px;padding-right:6px;font-size:15px}}
+@media(max-height:700px){.box p{margin:4px 0 8px}}
+@media(orientation:landscape) and (max-height:500px){
+ #hud{height:52px}#ui{inset:52px 0 0;padding:5px 8px}
+ #tb button{width:44px;height:44px}
+ .box{max-width:760px;padding:8px 14px;font-size:15px;--py:8px}
+ .box h1,.box h2{font-size:18px;margin-bottom:4px}
+ .box p{margin:3px 0 6px;line-height:1.3}
+ .opts{grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+ .dest{grid-template-columns:repeat(5,1fr)}
+ .dest .opt{padding:6px;font-size:14px}
+ .dest .thumb{display:none}
+ .face{width:40px;height:40px}
+ .row{margin-top:6px}.opt{padding:6px 10px;font-size:15px}
+ .keys{columns:2;column-gap:28px;line-height:1.35}.keys li{break-inside:avoid}
+ .pic{display:none}
+ .pg{grid-template-columns:repeat(5,1fr)}
+ .invite{display:flex;align-items:center;gap:12px;margin-top:6px;padding-top:6px;text-align:left}
+ .box .invite p{flex:1;margin:0}
+ .box small{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="hud">
+<div id="info"><b id="place"></b><div id="stats"></div></div>
+<div id="tb"><button type="button" id="mb" aria-label="Desligar o som"><svg viewBox="0 0 24 24" aria-hidden="true" class="on"><path d="M3 9h4l6-5v16l-6-5H3zM15.5 8.2a5 5 0 0 1 0 7.6l1.3 1.6a7 7 0 0 0 0-10.8z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="off"><path d="M3 9h4l6-5v16l-6-5H3zM15 9.4l1.4-1.4 2.1 2.1L20.6 8 22 9.4 19.9 11.5 22 13.6 20.6 15l-2.1-2.1-2.1 2.1-1.4-1.4 2.1-2.1z"/></svg></button><button type="button" id="bb" aria-label="Mochila"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4a3 3 0 0 1 6 0c2.800.900 4.500 3.300 4.500 6.500V20a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-9.500C4.500 7.300 6.200 4.900 9 4zm1.800-.200h2.400a1.200 1.200 0 0 0-2.400 0zM8 12v6h8v-6zm1.500 1.500h5V15h-5z"/></svg></button><button type="button" id="menub" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v3H3zm0 5.500h18v3H3zM3 16h18v3H3z"/></svg></button></div>
+</header>
+<main id="stage"><canvas id="c" tabindex="0" role="application" aria-label="Cenário do jogo"></canvas><div id="t" role="status"></div></main>
+<div id="tc"><div><button type="button" data-k="l" aria-label="Andar para a esquerda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3.500 4.500 12 17 20.500z"/></svg></button><button type="button" data-k="r" aria-label="Andar para a direita"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.500 19.500 12 7 20.500z"/></svg></button><button type="button" data-k="s" aria-label="Agachar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v9h5l-8 9-8-9h5z"/></svg></button></div><div><button type="button" data-k="dash" aria-label="Impulso no ar ou deslize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.5 12 12l-9 7.5v-4.6L6.500 12 3 9.100zm9 0L21 12l-9 7.500v-4.600L15.500 12 12 9.100z"/></svg></button><button type="button" data-k="run" aria-label="Correr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 1.500 4 13.500h6L8.500 22.500 20 9.500h-6.500z"/></svg></button><button type="button" data-k="e" id="talk" aria-label="Falar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-6 5v-5H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zm2 5.500a1.600 1.600 0 1 0 .010 0zm5 0a1.600 1.600 0 1 0 .010 0zm5 0a1.600 1.600 0 1 0 .010 0z"/></svg></button><button type="button" data-k="j" aria-label="Pular"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6v-9h5l-8-9-8 9h5z"/></svg></button></div></div>
+</div>
+<div id="ui" hidden></div>
+<div id="sr" class="sr" aria-live="polite"></div>
+<script src="dados.js"></script>
+<script src="art.js"></script>
+<script src="audio.js"></script>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),GR=440,L=2600;
+const $=id=>document.getElementById(id);
+let touch=matchMedia('(pointer:coarse)').matches;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sh=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+const hs=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const mul=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/"/g,'&quot;');
+const pl=(n,one,many)=>n+' '+(n==1?one:many);
+const en=s=>'<span lang="en">'+s+'</span>';
+/* a trip teaches English or, where dados.js offers it, another language (G.d.lg). In the Portuguese
+   trip, which is for visitors, everything around what is being learned is in English */
+let eng=false;
+const tr=(pt,english)=>eng?english:pt;
+const lg=()=>G&&G.d.lg||'en';
+const TAG={en:'en',es:'es',pt:'pt-BR'},LANGNAME={en:['inglês','English'],es:['espanhol','Spanish'],pt:['português','Portuguese']};
+const langName=l=>tr(...LANGNAME[l]);
+/* a word or line in the language being learned */
+const tl=s=>'<span lang="'+TAG[lg()]+'">'+s+'</span>';
+/* destination names end in a flag emoji, which is also their key in the saved data:
+   on screen the emoji gives way to a drawn flag, which every system can show */
+const kind=d=>d.n.replace(/\s*\S+$/,'');
+const NAMES={'Londres':'London','Austrália':'Australia','Nova York':'New York','Canadá':'Canada','Filipinas':'Philippines','Irlanda':'Ireland','Nova Zelândia':'New Zealand','Brasil':'Brazil','Espanha':'Spain'};
+const dn=d=>tr(kind(d),NAMES[kind(d)]||kind(d)),dl=d=>ART.flagImg(d.n)+dn(d);
+/* "in" and "of" a destination inside a sentence: Portuguese gives most countries an article */
+const ARTIGO={'Austrália':'a','Canadá':'o','Filipinas':'as','Irlanda':'a','Nova Zelândia':'a','Brasil':'o','Chile':'o','Espanha':'a'};
+const the=d=>kind(d)=='Filipinas'?'the ':'';
+const inD=d=>tr(({o:'no ',a:'na ',as:'nas '}[ARTIGO[kind(d)]]||'em ')+kind(d),'in '+the(d)+dn(d));
+const ofD=d=>tr((ARTIGO[kind(d)]?'d'+ARTIGO[kind(d)]+' ':'de ')+kind(d),'in '+the(d)+dn(d));
+const other=d=>OUTRAS[kind(d)];
+/* a trip in another language is the same trip with its words, lines, cards and signs swapped */
+function route(i,lang){const d=DEST[i],o=other(d);
+ return lang=='en'||!o?d:{...d,lg:lang,v:o.voz,fases:d.fases.map(f=>({...f,...o.fases[f.sign]}))}}
+/* stamps are saved by destination name; the other languages add their own mark to it */
+const stampKey=(d,l)=>l&&l!='en'?d.n+'|'+l:d.n;
+const stamped=d=>['en'].concat(other(d)?[other(d).lang]:[]).filter(l=>stamps[stampKey(d,l)]);
+/* the English quoted inside a question, as it is read aloud */
+const english=q=>(q.match(/“[^”]+”/g)||[]).map(x=>x.slice(1,-1)).join(' ');
+/* every word of each language, for the wrong answers of the review */
+const ALL={en:DEST.flatMap(d=>d.fases.flatMap(f=>f.w))};
+Object.values(OUTRAS).forEach(o=>ALL[o.lang]=(ALL[o.lang]||[]).concat(Object.values(o.fases).flatMap(f=>f.w)));
+let W=960,H=540,FOOT=0,SC=1,dirty=true,drawn=0,briefed=false,stack=[],paused=null,trip=false,busy=false,K={},G=null,ov=null,T=0,stamps={},tt,mute=false,AC,mg,bgm,mt=0,qs,rq,rs,rr=[],SUM='',shownAt=0;
+/* one backpack per language, so they never mix */
+const BAGS={en:{},es:{},pt:{}},STORE={en:'xq',es:'xq_es',pt:'xq_pt'};
+const bag=()=>BAGS[lg()];
+try{for(const l in BAGS)BAGS[l]=JSON.parse(localStorage.getItem(STORE[l])||'{}');stamps=JSON.parse(localStorage.getItem('xq_st')||'{}')}catch(e){}
+/* which of the four characters the student plays; null until one is chosen */
+let hero=null,pending=null;
+try{const h=localStorage.getItem('xq_hero');if(h!=null&&ART.heroes[h])hero=+h}catch(e){}
+ART.setHero(hero||0);
+const sv=()=>{try{for(const l in BAGS)if(l=='en'||Object.keys(BAGS[l]).length)localStorage.setItem(STORE[l],JSON.stringify(BAGS[l]));localStorage.setItem('xq_st',JSON.stringify(stamps))}catch(e){}};
+
+/* The canvas fills the free area. The view is measured in game units: the person stays a
+   comfortable size on a phone, on a TV the whole picture grows, and taller screens get more sky.
+   FOOT raises the ground where the touch buttons float over the game. */
+function fit(){const r=$('stage').getBoundingClientRect();if(!r.width||!r.height)return;
+ const scale=Math.max(r.width/1500,Math.min(r.height/(r.height<500?400:470),r.width/(r.width<600?420:600)));
+ W=Math.round(r.width/scale);H=Math.round(r.height/scale);
+ const tc=$('tc'),over=tc.offsetHeight&&getComputedStyle(tc).position=='fixed';
+ FOOT=over?Math.max(0,Math.round(tc.offsetHeight/scale)-depth()+4):0;
+ /* sharp on dense screens, without ever drawing much more than a 4K picture */
+ const d=Math.min(2,devicePixelRatio||1,Math.max(1,Math.sqrt(8.3e6/(r.width*r.height))));
+ C.width=Math.round(r.width*d);C.height=Math.round(r.height*d);SC=C.width/W;
+ X.setTransform(SC,0,0,C.height/H,0,0);ART.clear();dirty=true}
+const depth=()=>Math.min(100,Math.round(H*.2));
+new ResizeObserver(fit).observe($('stage'));
+addEventListener('pointerdown',e=>{if(e.pointerType!='touch'||document.body.classList.contains('touch'))return;touch=true;document.body.classList.add('touch');fit()},true);
+
+/* ===== music (one tune per kind of place) ===== */
+const TH={
+air:{b:112,s:[0,4,7,11,14],w:'triangle'},
+tube:{b:128,s:[0,3,5,7,10],w:'square'},
+city:{b:100,s:[0,2,4,5,7,9,11],w:'sine'},
+river:{b:96,s:[0,2,4,7,9],w:'triangle'},
+park:{b:90,s:[0,2,4,7,9],w:'sine'},
+beach:{b:104,s:[0,2,4,7,9],w:'triangle'},
+market:{b:122,s:[0,2,4,7,9],w:'square'},
+cafe:{b:84,s:[0,3,5,7,10],w:'sine'},
+school:{b:92,s:[0,2,4,7,9],w:'triangle'},
+hotel:{b:76,s:[0,2,4,7,9,11],w:'triangle'}
+};
+
+/* ===== sound: effects, generated music and speech ===== */
+function audio(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();mg=AC.createGain();mg.gain.value=mute?0:1;mg.connect(AC.destination);bgm=AC.createGain();bgm.connect(mg)}catch(e){}}if(AC&&AC.state=='suspended'&&!document.hidden)AC.resume()}
+function tn(f,t0,d,ty,v,out){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+t0;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out||mg);o.start(t);o.stop(t+d+.05)}
+function sfx(k){if(mute)return;audio();const f={
+ coin:()=>{tn(880,0,.1,'square',.08);tn(1320,.08,.15,'square',.08)},
+ ok:()=>[523,659,784,1047].forEach((q,i)=>tn(q,i*.09,.18,'triangle',.12)),
+ no:()=>{tn(180,0,.25,'sawtooth',.1);tn(140,.12,.25,'sawtooth',.1)},
+ jump:()=>tn(420,0,.12,'sine',.07),
+ dash:()=>{tn(260,0,.09,'sawtooth',.05);tn(520,.04,.12,'triangle',.05)},
+ stamp:()=>{tn(90,0,.3,'sine',.3);tn(60,.05,.4,'square',.12)}}[k];if(f)f()}
+function quiet(){clearInterval(mt);mt=0}
+function music(){quiet();if(!G||!AC||ov=='title'||document.hidden)return;const s=G.s,m=TH[s.th]||TH.air,r=mul(hs(s.sign)),root=[196,220,247,262,294][hs(s.sign)%5];
+ const pat=Array.from({length:16},()=>r()<.65?Math.floor(r()*m.s.length):-1),ch=[0,5,3,7];let i=0;
+ mt=setInterval(()=>{if(mute)return;const n=pat[i%16];
+  if(n>=0)tn(root*2*Math.pow(2,m.s[n]/12),0,.22,m.w,.045,bgm);
+  if(i%4==0)tn(root/2*Math.pow(2,ch[(i>>3)%4]/12),0,.38,'triangle',.09,bgm);
+  if(i%2==1)tn(4000+r()*500,0,.03,'square',.012,bgm);i++},30000/m.b)}
+
+/* Voice quality, best first: natural, then online, then the rest; compact and novelty voices last. */
+function rank(v){const n=v.name+' '+(v.voiceURI||'');
+ if(/\b(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b|espeak/i.test(n))return 4;
+ if(/natural|neural|premium|enhanced/i.test(n))return 0;
+ if(/compact/i.test(n))return 3;
+ return/google|online/i.test(n)?1:2}
+/* British by default. American only for American content. A destination accent wins only if it sounds as good.
+   Spanish and Portuguese are only read by a voice of their own language. */
+function pickVoice(lang){const own=lang.slice(0,2),code=v=>v.lang.replace('_','-');
+ const all=speechSynthesis.getVoices().filter(v=>v.lang.slice(0,2).toLowerCase()==own).sort((a,b)=>rank(a)-rank(b)),of=l=>all.find(v=>code(v)==l);
+ if(own=='pt')return of('pt-BR');
+ if(own=='es')return of(lang)||(lang=='es-CL'&&all.find(v=>code(v)!='es-ES'))||all[0];
+ if(lang=='en-US')return of('en-US')||of('en-GB');
+ const gb=of('en-GB'),local=of(lang);
+ if(local&&(!gb||rank(local)<=rank(gb)))return local;
+ return gb||all.find(v=>code(v)!='en-US')}
+const duck=v=>{if(bgm)bgm.gain.value=v};
+const rec=new Audio();
+function hush(){try{rec.pause()}catch(e){}try{speechSynthesis.cancel()}catch(e){}duck(1)}
+/* every spoken sentence goes through here; false means there is no way to read it on this device */
+function say(text,lang){if(mute)return true;hush();
+ const want=lang||(G&&G.d.v)||'en-GB',files=window.AUDIO||{},set=want.startsWith('en')?(want=='en-US'?'US':'GB'):want.toUpperCase(),
+  file=(G&&G.s&&files[G.s.sign+'|'+text])||files[set+'|'+text];
+ if(!file)return speak(text,want);
+ rec.src='audio/'+file;duck(.25);rec.onended=rec.onerror=()=>duck(1);
+ rec.play().catch(e=>{if(e.name!='AbortError')speak(text,want)});return true}
+/* only for a line with no recording */
+function speak(text,want){if(!window.speechSynthesis)return false;try{const v=pickVoice(want);
+ if(!v&&!want.startsWith('en'))return false;
+ const u=new SpeechSynthesisUtterance(text);u.lang=v?v.lang:want;if(v)u.voice=v;u.rate=.85;u.onstart=()=>duck(.25);u.onend=u.onerror=()=>duck(1);
+ speechSynthesis.speak(u);return true}catch(e){return false}}
+/* words kept in the backpack sound American only if they come from American destinations alone */
+function accent(word){const l=lg(),has=f=>f.w.some(w=>w[0]==word);
+ if(l!='en'){if(G.d.fases.some(has))return G.d.v;const o=Object.values(OUTRAS).find(o=>o.lang==l&&Object.values(o.fases).some(has));return o?o.voz:G.d.v}
+ const ds=DEST.filter(d=>d.fases.some(f=>f.w.some(w=>w[0]==word)));return ds.length&&ds.every(d=>d.v=='en-US')?'en-US':'en-GB'}
+const listen=(text,lang,label,cls)=>'<button type="button" class="'+(cls||'opt')+'" data-say="'+esc(text)+'" data-lang="'+lang+'">'+label+'</button>';
+const label=(el,pt,english)=>el.setAttribute('aria-label',tr(pt,english));
+const soundLabel=()=>label($('mb'),mute?'Ligar o som':'Desligar o som',mute?'Turn sound on':'Turn sound off');
+function toggleMute(){mute=!mute;$('mb').classList.toggle('muted',mute);soundLabel();if(mg)mg.gain.value=mute?0:1;if(mute)hush();else{audio();if(!mt)music()}toast(mute?tr('🔇 Som desligado','🔇 Sound off'):tr('🔊 Som ligado','🔊 Sound on'))}
+/* what is written on the screen and in the scenery follows the trip */
+function useLang(lang){eng=lang=='pt';ART.setLang(lang);hudText='';document.documentElement.lang=eng?'en':'pt-BR';
+ soundLabel();label($('bb'),'Mochila','Backpack');
+ [['l','Andar para a esquerda','Walk left'],['r','Andar para a direita','Walk right'],['s','Agachar','Duck'],['dash','Impulso no ar ou deslize','Air dash or slide'],['run','Correr','Run'],['e','Falar','Talk'],['j','Pular','Jump']]
+  .forEach(x=>label(document.querySelector('[data-k="'+x[0]+'"]'),x[1],x[2]))}
+if(window.speechSynthesis)speechSynthesis.getVoices();
+addEventListener('pointerdown',audio,{once:true});addEventListener('keydown',audio,{once:true});
+addEventListener('pagehide',hush);
+document.addEventListener('visibilitychange',()=>{K={};
+ if(document.hidden){quiet();hush();if(AC)AC.suspend()}else{audio();music()}});
+
+/* ===== controls ===== */
+const MAP={a:'l',arrowleft:'l',d:'r',arrowright:'r',arrowup:'j',' ':'j',s:'s',c:'s',arrowdown:'s',shift:'run',e:'e',enter:'e',control:'dash',k:'dash'};
+addEventListener('keydown',e=>{if(e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+ /* Ctrl is the dash key: while playing, the game keys pressed with it are not browser shortcuts */
+ if(e.ctrlKey){if(ov||!MAP[k])return;e.preventDefault()}
+ /* a focused button keeps its own Space and Enter, once per press */
+ if((k==' '||k=='enter')&&e.target.closest&&e.target.closest('button,a,summary')){if(e.repeat)e.preventDefault();return}
+ if(k=='escape'||k=='i'||k=='q'||k=='m'){if(e.repeat)return;
+  if(k=='escape')menu();else if(k=='i')ov=='bag'?cancel():bagView();else if(k=='q')cancel();else toggleMute();return}
+ if(ov){if(k.startsWith('arrow')){const b=[...$('ui').querySelectorAll('button:not(:disabled),a[href]')];if(b.length){e.preventDefault();const i=b.indexOf(document.activeElement),d=k=='arrowup'||k=='arrowleft'?-1:1;b[i<0?(d>0?0:b.length-1):(i+d+b.length)%b.length].focus()}}return}
+ const m=MAP[k];if(!m)return;if(k==' '||k=='enter'||k.startsWith('arrow'))e.preventDefault();K[m]=1;if(!e.repeat){if(m=='e')act();if(m=='dash')dash()}});
+addEventListener('keyup',e=>{const m=MAP[e.key.toLowerCase()];if(m)K[m]=0});
+addEventListener('blur',()=>K={});
+/* the trip is not saved, so leaving the page in the middle of one asks first */
+addEventListener('beforeunload',e=>{if(trip){e.preventDefault();e.returnValue=''}});
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;
+ b.onpointerdown=e=>{e.preventDefault();if(ov)return;K[k]=1;if(k=='e')act();if(k=='dash')dash()};
+ b.onpointerup=b.onpointerleave=b.onpointercancel=()=>K[k]=0;
+ b.oncontextmenu=e=>e.preventDefault();
+ /* activation without a pointer (keyboard or screen reader): one short step */
+ b.onclick=e=>{if(e.detail||ov)return;if(k=='e'){act();return}if(k=='dash'){dash();return}K[k]=1;setTimeout(()=>K[k]=0,250)}});
+/* a click never leaves the focus on a button, so Space and Enter go back to the game */
+document.querySelectorAll('#tb button,#tc button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+const tool=(id,fn)=>$(id).onclick=()=>{fn();if(!ov)C.focus({preventScroll:true})};
+tool('mb',toggleMute);tool('bb',()=>ov=='bag'?cancel():bagView());tool('menub',()=>menu());
+/* ignore the second half of a double click on a screen that has only just appeared */
+$('ui').addEventListener('click',e=>{const age=performance.now()-shownAt;
+ if(e.detail&&(age<350||(e.detail>1&&age<700))){e.stopPropagation();e.preventDefault()}},true);
+$('ui').addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;
+ if(mute)toast(tr('🔇 O som está desligado. Toque em 🔇 para ligar.','🔇 Sound is off. Tap 🔇 to turn it on.'));
+ else if(!say(b.dataset.say,b.dataset.lang)&&!b.dataset.lang.startsWith('en'))toast(tr('Este aparelho não tem voz em espanhol.','This device has no Brazilian Portuguese voice.'))});
+
+/* ===== places ===== */
+function start(i){if(hero==null){heroView(i);return}if(other(DEST[i])){langView(i);return}begin(i,'en')}
+function begin(i,lang){useLang(lang);trip=true;paused=null;G={d:route(i,lang),score:0,col:[],cam:0,done:[]};rr=[];audio();hide();load(0);if(!briefed){briefed=true;help()}}
+function load(i){quizzing=false;const s=G.d.fases[i],r=mul(hs(s.sign+'L'));G.f=i;G.s=s;G.nx=L-180;G.near=false;G.fx=[];
+ if(s.out&&!G.city){G.city=1;if(i)setTimeout(()=>toast(tr('🏙️ Parte 2: hora de explorar!','🏙️ Part 2: time to explore!')),300)}
+ G.p={x:60,y:GR-64,w:30,h:64,vx:0,vy:0,g:1,cr:0,f:1,px:60,pf:GR,phase:0,land:0,moving:0,dash:0,slide:0,air:0,cd:0};
+ G.b=[];for(let k=0;k<6;k++){const x=520+k*320+Math.floor(r()*30)-10,t=k==0?0:r();
+  if(t>.45&&k%2)G.b.push({x,y:GR-200,w:100+Math.floor(r()*10),h:152,bar:1});
+  else{const h=40+Math.floor(r()*24);G.b.push({x,y:GR-h,w:46+Math.floor(r()*14),h})}}
+ G.it=s.w.map((w,j)=>({x:680+j*320,y:GR-(j%2?130:50),w,got:0}));
+ const names=ART.propNames(s),first=Math.floor(r()*names.length);
+ G.dc=Array.from({length:12},(_,j)=>({x:170+j*212+Math.floor(r()*90),e:names[(first+j)%names.length],z:.86+r()*.3})).filter(d=>Math.abs(d.x-G.nx)>90);
+ label(C,'Cenário: '+s.l+'. Use as setas para andar e a tecla E para falar.','Scene: '+s.l+'. Use the arrows to walk and the E key to talk.');
+ music()}
+const hit=r=>G.b.find(b=>r.x<b.x+b.w&&r.x+r.w>b.x&&r.y<b.y+b.h&&r.y+r.h>b.y);
+function collect(it){const[word,pt]=it.w,words=bag(),had=words[word];
+ it.got=1;
+ if(!had)words[word]=pt;else if(!had.split(' / ').includes(pt))words[word]=had+' / '+pt;
+ sv();
+ if(!G.col.some(w=>w[0]==word)){G.col.push(it.w);G.score+=10}
+ if(!calm)G.fx.push({k:'got',x:it.x,y:it.y,age:0,life:48});
+ sfx('coin');say(word);toast('🎒 '+tl(word)+' = '+pt)}
+/* In the air the dash is a short straight burst, once per jump; crouching it is a slide that
+   fits under the barriers. Both move in steps smaller than anything in the way. */
+const AIR={time:12,speed:11},SLIDE={time:22,speed:9},PAUSE=24,REACH=40;
+const noRoom=P=>P.cr&&hit({x:P.x,y:P.y-28,w:P.w,h:64});
+function dash(){const P=G&&G.p;if(!P||ov||P.dash||P.cd)return;
+ if(P.g&&(P.cr||K.s)){P.slide=1;P.dash=SLIDE.time}
+ else if(!P.g&&!P.cr&&!P.air){P.slide=0;P.air=1;P.dash=AIR.time;P.vy=0}
+ else return;
+ sfx('dash')}
+function endDash(P){P.dash=0;P.cd=PAUSE}
+function step(){const P=G.p,sp=P.cr?1.6:K.run?5.2:3,ax=(K.r?1:0)-(K.l?1:0),was=P.g,fall=P.vy;
+ P.px=P.x;P.pf=P.y+P.h;
+ if(P.cd)P.cd--;if(P.g)P.air=0;
+ if(P.dash)P.vx=P.f*(P.slide?SLIDE.speed:AIR.speed);
+ else{P.vx=ax*sp;if(ax)P.f=ax}
+ const want=(K.s&&P.g)||(P.dash&&P.slide);
+ if(want&&!P.cr){P.cr=1;P.y+=28;P.h=36}
+ else if(!want&&P.cr&&!noRoom(P)){P.cr=0;P.y-=28;P.h=64}
+ if(K.j&&P.g&&!P.cr){P.vy=-13;P.g=0;sfx('jump')}
+ if(P.dash&&!P.slide)P.vy=0;else P.vy+=.65;
+ /* a dash stops in front of the person instead of going through */
+ let stop=0;
+ if(P.dash){const at=P.x+P.w/2,gap=G.nx-at;
+  if(gap*P.vx>0&&Math.abs(gap-P.vx)<REACH){P.vx=Math.abs(gap)<REACH?0:gap-Math.sign(gap)*REACH;stop=1}}
+ P.x+=P.vx;let b=hit(P);if(b){P.x=P.vx>0?b.x-P.w:b.x+b.w;stop=1}
+ if(P.x<0||P.x>L-P.w){P.x=Math.max(0,Math.min(L-P.w,P.x));stop=1}
+ P.y+=P.vy;P.g=0;b=hit(P);
+ if(b){if(P.vy>0){P.y=b.y-P.h;P.g=1}else P.y=b.y+b.h;P.vy=0}
+ if(P.y+P.h>=GR){P.y=GR-P.h;P.vy=0;P.g=1}
+ if(P.dash){
+  if(stop)endDash(P);
+  /* a slide that would end under a barrier carries on until there is room to stand */
+  else if(!--P.dash){if(P.slide&&noRoom(P))P.dash=1;else endDash(P)}}
+ /* what the drawing needs: how far the legs have gone, landing and dust */
+ const dx=Math.abs(P.x-P.px);P.moving=dx>.1?1:0;P.phase+=dx/(P.cr?9:K.run?17:11);
+ P.land=Math.max(0,P.land-1);if(P.g&&!was&&fall>4){P.land=7;dust(P,3)}
+ if(P.g&&P.moving&&K.run&&!P.cr&&T%8==0)dust(P,1);
+ G.fx=G.fx.filter(f=>++f.age<f.life);
+ G.it.forEach(it=>{if(!it.got&&Math.abs(P.x+15-it.x)<55&&Math.abs(P.y+P.h/2-it.y)<45)collect(it)});
+ const near=Math.abs(P.x-G.nx)<110;
+ if(near!=G.near){G.near=near;if(near)$('sr').textContent=tr('Há alguém para conversar. Aperte E ou o botão Falar.','Someone is here to talk. Press E or the Talk button.')}
+ G.cam=Math.max(0,Math.min(L-W,P.x-W*.4))}
+function dust(P,n){if(calm)return;for(let i=0;i<n;i++)G.fx.push({k:'dust',x:P.x+15-P.f*(8+i*9),y:GR-3,age:0,life:22})}
+function act(){if(G&&!ov&&Math.abs(G.p.x-G.nx)<110)mission()}
+
+/* ===== drawing (the pictures themselves are in art.js) ===== */
+const PLACES=new Map(DEST.flatMap(d=>d.fases.map(f=>[f.sign,{s:f,d}])));
+/* the picture that stands for each destination on the first screen */
+const COVER={'Londres':'WESTMINSTER  BIG BEN','Austrália':'SYDNEY OPERA HOUSE','Nova York':'LIBERTY ISLAND  FERRY','Canadá':'CN TOWER  TORONTO','Filipinas':'PALAWAN  ISLAND HOPPING','Irlanda':'HA’PENNY BRIDGE  RIVER LIFFEY','Nova Zelândia':'SHEEP FARM  WELCOME','Brasil':'SUGARLOAF MOUNTAIN  CABLE CAR','Chile':'EASTER ISLAND  RAPA NUI','Espanha':'SAGRADA FAMÍLIA  BARCELONA'};
+const cover=d=>COVER[d.n.replace(/\s*\S+$/,'')]||d.fases[0].sign;
+const pic=(sign,kind,cls)=>'<canvas class="'+cls+'" data-art="'+kind+'" data-sign="'+esc(sign)+'" aria-hidden="true"></canvas>';
+function paintArt(){$('ui').querySelectorAll('canvas[data-art]').forEach(c=>{const p=PLACES.get(c.dataset.sign),w=c.clientWidth,h=c.clientHeight,face=c.dataset.art=='hero';if((!p&&!face)||!w||!h)return;
+ const d=Math.min(2,devicePixelRatio||1),x=c.getContext('2d');c.width=Math.round(w*d);c.height=Math.round(h*d);
+ if(face){x.setTransform(d,0,0,d,0,0);ART.heroBust(x,+c.dataset.hero,w/2,h/2,Math.min(w,h)/2);return}
+ if(c.dataset.art=='face'){x.setTransform(d,0,0,d,0,0);ART.bust(x,p.s,w/2,h/2,Math.min(w,h)/2,p.d.sky);return}
+ let vh=340,vw=vh*w/h;if(vw<420){vw=420;vh=vw*h/w}
+ const k=c.width/vw;x.setTransform(k,0,0,k,0,0);ART.postcard(x,p.s,p.d.sky,vw,vh,k)})}
+addEventListener('resize',()=>paintArt());
+
+/* behind the first screen the student walks past famous places */
+const DEMO=['WESTMINSTER  BIG BEN','SYDNEY OPERA HOUSE','LIBERTY ISLAND  FERRY','SUGARLOAF MOUNTAIN  CABLE CAR','SAGRADA FAMÍLIA  BARCELONA','PALAWAN  ISLAND HOPPING','CN TOWER  TORONTO','EASTER ISLAND  RAPA NUI'];
+function drawTitle(){const n=calm?0:T%600,p=PLACES.get(DEMO[calm?0:Math.floor(T/600)%DEMO.length])||PLACES.values().next().value,
+ gy=H-depth()-FOOT,walk=calm?0:n*1.5,env={W,H,gy,cam:walk*.6,t:calm?0:T,k:SC,span:2000};
+ ART.backdrop(X,p.s,env,p.d.sky);
+ X.save();X.translate(-walk,gy);ART.ground(X,p.s,walk-2,walk+W+2,H-gy,env.t);
+ const names=ART.propNames(p.s);for(let i=Math.max(0,Math.floor(walk/260)-1);i*260<walk+W+100;i++)ART.prop(X,names[i%names.length],i*260+150,1,env.t);
+ X.restore();
+ ART.player(X,Math.max(34,W*.12),gy,1,{mode:calm?'idle':'walk',phase:T*3/22,t:T,calm,hero:hero!=null?hero:calm?0:Math.floor(T/600)%ART.heroes.length});
+ ART.weather(X,p.s,env);
+ if(!calm){const fade=Math.max(1-n/24,(n-576)/24,0);if(fade){X.fillStyle='rgba(20,24,58,'+Math.min(1,fade)+')';X.fillRect(0,0,W,H)}}}
+
+function draw(){
+ if(document.body.classList.contains('home')){drawTitle();return}
+ const s=G.s,P=G.p,a=ov?1:Math.min(1,acc/(1000/60)),px=P.px+(P.x-P.px)*a,feet=P.pf+(P.y+P.h-P.pf)*a-GR;
+ const cam=Math.max(0,Math.min(L-W,px-W*.4)),gy=H-depth()-FOOT,t=calm?0:T,env={W,H,gy,cam,t,k:SC,span:L-W};
+ const seen=(x,w)=>x+w>cam-60&&x<cam+W+60;
+ ART.backdrop(X,s,env,G.d.sky);
+ /* the world: the ground line is at y=0 */
+ X.save();X.translate(-cam,gy);
+ ART.ground(X,s,cam-2,cam+W+2,H-gy,t);
+ const sw=Math.min(430,W-32);
+ if(seen(24,sw))ART.sign(X,s,24,gy>540?-Math.min(430,gy-160):-252,sw,ART.indoors(s)?-gy:null);
+ G.dc.forEach(d=>{if(seen(d.x-60,120))ART.prop(X,d.e,d.x,d.z,t)});
+ G.b.forEach(b=>{if(!seen(b.x,b.w))return;const box={x:b.x,y:b.y-GR,w:b.w,h:b.h};if(b.bar)ART.barrier(X,box,-gy);else ART.obstacle(X,s,box)});
+ ART.npc(X,s,G.nx,0,px+15<G.nx?-1:1,G.near,t);
+ if(G.near)ART.chip(X,touch?tr('💬 falar','💬 talk'):tr('E · falar','E · talk'),G.nx,-132,17,'#fff','#14183a','#ff9f1c',true);
+ else if(!G.done.includes(G.f))ART.chip(X,'•••',G.nx,-126-(calm?0:Math.abs(Math.sin(T/18))*6),15,'#ffc83d','#14183a','#14183a',true);
+ G.it.forEach(it=>{if(!it.got&&seen(it.x-90,180))ART.word(X,it.w[0],it.x,it.y-GR+(calm?0:Math.sin(T/15+it.x)*5),t)});
+ const mode=ov?(P.cr?'crouch':P.g?'idle':'fall'):P.dash?(P.slide?'slide':'dash'):!P.g?(P.vy<0?'jump':'fall'):P.cr?'crouch':P.moving?(K.run?'run':'walk'):'idle';
+ X.fillStyle='rgba(20,14,50,.24)';X.beginPath();X.ellipse(px+15,P.g?feet:0,Math.max(8,19+feet*(P.g?0:.07)),5,0,0,7);X.fill();
+ ART.player(X,px+15,feet,P.f,{mode,phase:P.phase,t:T,land:P.land,moving:P.moving,calm});
+ G.fx.forEach(f=>{const q=f.age/f.life;X.globalAlpha=1-q;
+  if(f.k=='dust'){X.fillStyle='#f4efe2';X.beginPath();X.arc(f.x,f.y-GR-q*8,3+q*8,0,7);X.fill()}
+  else{X.fillStyle='#ffd23f';for(let i=0;i<8;i++){const g=i*.785+f.x,d=10+q*46;X.beginPath();X.arc(f.x+Math.cos(g)*d,f.y-GR+Math.sin(g)*d*.7,4.5*(1-q)+1,0,7);X.fill()}
+   ART.chip(X,'+10',f.x,f.y-GR-24-q*34,18,'#2e9d55','#fff','#fff')}
+  X.globalAlpha=1});
+ X.restore();
+ ART.weather(X,s,env);
+ /* points to the person while they are off screen */
+ if(G.nx-cam>W+20){const y=Math.max(48,gy-232);X.fillStyle='#ffc83d';X.beginPath();X.arc(W-44,y,32,0,7);X.fill();ART.bust(X,s,W-44,y,28,G.d.sky);ART.chip(X,'➜',W-44,y+46,18,'#14183a','#fff','#ffc83d')}
+ if(!touch&&W>=800){const hint=tr('A/D mover · Espaço pular · Shift correr · S agachar · Ctrl ou K impulso · E falar · I mochila · M som · Esc menu','A/D move · Space jump · Shift run · S duck · Ctrl or K dash · E talk · I backpack · M sound · Esc menu');
+  X.font='bold 13px "Trebuchet MS",sans-serif';X.textAlign='left';X.textBaseline='middle';
+  X.fillStyle='rgba(20,24,58,.85)';X.beginPath();X.roundRect(8,H-30,X.measureText(hint).width+20,23,8);X.fill();
+  X.fillStyle='#fff';X.fillText(hint,18,H-18)}}
+let hudText='';
+function hud(){const s=G.s,n=G.d.fases.length,words=Object.keys(bag()).length,key=[G.d.n,lg(),eng,s.l,G.done.length,G.score,words].join('|');
+ if(key==hudText)return;hudText=key;
+ const item=(icon,label,v)=>'<span><span aria-hidden="true">'+icon+'</span><span class="sr">'+label+'</span> '+v+'</span>';
+ $('place').textContent=(s.out?'🏙️ ':'')+s.l;
+ $('stats').innerHTML='<span class="dest-name">'+dl(G.d)+'</span>'+item('✅',tr('Lugares concluídos:','Places done:'),G.done.length+'/'+n)+item('⭐',tr('Pontos:','Points:'),G.score)+item('🎒',tr('Palavras na mochila:','Words in the backpack:'),words)}
+
+/* ===== screens ===== */
+function show(node,focus){K={};shownAt=performance.now();
+ $('ui').replaceChildren(node);$('ui').hidden=false;
+ document.body.classList.toggle('home',ov=='title'||!!(stack[0]&&stack[0].ov=='title'));
+ $('talk').classList.remove('near');
+ (focus&&node.contains(focus)?focus:node).focus({preventScroll:true});dirty=true;requestAnimationFrame(cue)}
+/* marks a box that still has something below, so it is clear that it scrolls */
+function cue(){const b=$('ui').firstElementChild;if(b)b.classList.toggle('more',b.scrollHeight-b.clientHeight-b.scrollTop>8)}
+$('ui').addEventListener('scroll',cue,true);addEventListener('resize',cue);
+function ui(h){const d=document.createElement('div');d.className='box';d.tabIndex=-1;d.setAttribute('role','dialog');d.setAttribute('aria-labelledby','dlg');d.innerHTML=h;show(d);paintArt()}
+const head=(t,tag)=>'<'+(tag||'h2')+' id="dlg">'+t+'</'+(tag||'h2')+'>';
+const btn=(label,call,cls)=>'<button type="button" class="'+(cls||'opt')+'" onclick="'+call+'">'+label+'</button>';
+const snap=()=>ov?{ov,node:$('ui').firstElementChild,focus:document.activeElement}:null;
+function restore(s){if(!s){hide();return}ov=s.ov;show(s.node,s.focus);paintArt()}
+const push=()=>stack.push(snap());
+const pop=()=>restore(stack.pop());
+function hide(){ov=null;stack=[];$('ui').hidden=true;$('ui').replaceChildren();document.body.classList.remove('home');C.focus({preventScroll:true})}
+const SUB=['menu','bag','pass','help','hero','lang'];
+function cancel(){if(busy)return;if(SUB.includes(ov))pop();else if(ov=='mission')hide()}
+function toast(m){const t=$('t');t.innerHTML=m;clearTimeout(tt);tt=setTimeout(()=>t.textContent='',2200)}
+function goHome(){quizzing=false;ov='title';stack=[];quiet();useLang('en');
+ ui(head('✈️ '+en('Exchange Program Game'),'h1')+'<p>Escolha seu destino, explore os lugares, converse em inglês e guarde as palavras na mochila. <span lang="en">Learning Portuguese? Choose Brasil.</span></p>'
+ +(trip?'<div class="opts">'+btn('▶️ Continuar viagem: '+dl(G.d)+(G.d.lg?' · '+langName(G.d.lg):''),'resume()','opt main')+'</div>':'')
+ +'<div class="opts dest">'+DEST.map((d,i)=>btn(pic(cover(d),'scene','thumb')+'<span>'+(stamped(d).length?'<span aria-hidden="true">✅ </span>':'')+dl(d)+(stamped(d).length?'<span class="sr"> (já carimbado)</span>':'')+'</span>','start('+i+')')).join('')+'</div>'
+ +'<div class="row">'+btn(heroPic(hero||0,'mini')+'Personagem','heroView()')+btn('❓ Como jogar','help()')+btn('🛂 Passaporte','passport()')+'</div>'
+ +'<div class="invite"><p>Gostou deste jogo? Conheça o Farol VII, um jogo narrativo em 2D sobre lembrar e ser lembrado.<br>Criado por Fabrício Figueiredo, mais conhecido aqui como Teacher Fabri.</p><a class="opt" href="https://iamfabri.com/farol7/" target="_blank" rel="noopener">Conhecer o Farol VII</a></div>'
+ +'<small><a href="https://iamfabri.com/pt-br/" style="color:inherit">← iamfabri.com</a></small>')}
+function resume(){stack=[];useLang(lg());restore(paused);music()}
+function leave(){paused=trip?stack[0]||null:null;goHome()}
+function menu(){if(busy||ov=='title')return;if(SUB.includes(ov)){pop();return}
+ push();ov='menu';const under=stack[0],playing=!under||under.ov=='mission';
+ ui(head('⏸️ Menu')+'<div class="opts">'+btn(tr('▶️ Continuar','▶️ Resume'),'pop()','opt main')+btn(tr('🎒 Mochila','🎒 Backpack'),'bagView()')+btn(tr('🛂 Passaporte','🛂 Passport'),'passport()')+btn(tr('❓ Como jogar','❓ How to play'),'help()')+btn(tr('🧳 Trocar personagem','🧳 Change character'),'heroView()')+(playing?btn(tr('🔄 Reiniciar fase','🔄 Restart this place'),'load(G.f);hide()'):'')+btn(tr('🌍 Trocar destino','🌍 Change destination'),'leave()')+'</div>')}
+function help(){if(ov=='help'||busy)return;push();ov='help';
+ const list=a=>'<ul class="keys"><li>'+a.join('</li><li>').replace('💬','<span class="ico">💬</span>')+'</li></ul>';
+ const pc=list(tr(['A e D ou ← →: andar','Espaço ou ↑: pular','S, C ou ↓: agachar','Shift: correr','Ctrl ou K: impulso no ar, uma vez por pulo; agachando, um deslize por baixo da barreira','E ou Enter: falar','I: mochila · M: som · Esc: menu · Q: fechar','Nas telas: Tab ou setas escolhem, Enter confirma'],
+  ['A and D or ← →: walk','Space or ↑: jump','S, C or ↓: duck','Shift: run','Ctrl or K: dash in the air, once per jump; while ducking, a slide under the barrier','E or Enter: talk','I: backpack · M: sound · Esc: menu · Q: close','On screens: Tab or arrows choose, Enter confirms']));
+ const ph=list(tr(['◀ ▶: andar','⬆: pular','⬇: agachar para passar por baixo da barreira','⚡: correr','»: impulso no ar; segurando ⬇, um deslize','💬: falar','🔊: ligar e desligar o som'],
+  ['◀ ▶: walk','⬆: jump','⬇: duck to go under the barrier','⚡: run','»: dash in the air; while holding ⬇, a slide','💬: talk','🔊: sound on and off']));
+ ui(head(tr('❓ Como jogar','❓ How to play'))+'<p>'+tr('Escolha um destino. Em cada lugar, pegue as palavras que flutuam, ande até a pessoa, fale com ela e responda à pergunta. No fim você ganha um carimbo no passaporte e revisa o que aprendeu.','Choose a destination. In each place, collect the floating words, walk up to the person, talk and answer the question. At the end you get a passport stamp and review what you have learned.')+'</p>'
+ +'<h3>'+(touch?tr('Celular e tablet','Phone and tablet'):tr('Computador','Computer'))+'</h3>'+(touch?ph:pc)
+ +'<details><summary>'+(touch?tr('Controles no computador','Computer controls'):tr('Controles no celular e tablet','Phone and tablet controls'))+'</summary>'+(touch?pc:ph)+'</details>'
+ +'<div class="opts">'+btn(stack[stack.length-1]?tr('Voltar','Back'):tr('Entendi, vamos lá! ▶️','Got it, let’s go! ▶️'),'pop()','opt main')+'</div>')}
+const wordButton=(w,pt,mark)=>listen(w,accent(w),'<span aria-hidden="true">'+(mark||'🔊 ')+'</span><b lang="'+TAG[lg()]+'">'+w+'</b> = '+pt,'word');
+function bagView(){if(ov=='bag'||busy)return;if(quizzing){toast(tr('A mochila fica fechada durante a revisão.','The backpack stays closed during the review.'));return}
+ const e=Object.entries(bag()).sort((a,b)=>a[0].localeCompare(b[0],TAG[lg()]));push();ov='bag';
+ ui(head(tr('🎒 Mochila','🎒 Backpack')+(other(G.d)?' · '+langName(lg()):'')+' ('+pl(e.length,tr('palavra','word'),tr('palavras','words'))+')')+(e.length?'<p>'+tr('Toque em uma palavra para ouvir.','Tap a word to hear it.')+'</p><div class="grid">'+e.map(x=>wordButton(x[0],x[1])).join('')+'</div>':'<p>'+tr('Ainda vazia. Pegue as palavras que flutuam pelo caminho.','Still empty. Collect the floating words along the way.')+'</p>')+'<div class="opts">'+btn(tr('Voltar','Back'),'cancel()','opt main')+'</div>')}
+function passport(){if(ov=='pass'||busy)return;push();ov='pass';const n=DEST.filter(d=>stamped(d).length).length;
+ const stamp=(d,i)=>'<div class="stamp" style="color:hsl('+(i*67%360)+',65%,27%)">'+dl(d)+stamped(d).map(l=>'<br>'+(other(d)?'<small>'+langName(l)+'</small> ':'')+stamps[stampKey(d,l)]).join('')+'</div>';
+ ui(head(tr('🛂 Passaporte','🛂 Passport'))+'<p>'+tr(pl(n,'carimbo','carimbos')+' de ',pl(n,'stamp','stamps')+' of ')+DEST.length+'.</p><div class="pg">'+DEST.map((d,i)=>stamped(d).length?stamp(d,i):'<span class="lock"><span aria-hidden="true">🔒 </span>'+dl(d)+'<span class="sr">: '+tr('sem carimbo','no stamp')+'</span></span>').join('')+'</div><div class="opts">'+btn(tr('Voltar','Back'),'cancel()','opt main')+'</div>')}
+function mission(){const s=G.s,text=english(s.q);ov='mission';
+ ui(head(pic(s.sign,'face','face')+'<span>'+s.l+'</span>').replace('id="dlg"','id="dlg" class="who"')+'<p>'+s.q.replace(/“[^”]+”/g,tl)+'</p>'
+ +(text?'<div class="opts">'+listen(text,G.d.v,tr('🔊 Ouvir em '+LANGNAME[lg()][0],'🔊 Listen in '+LANGNAME[lg()][1]))+'</div>':'')
+ +(s.dica&&!s.cd?'<p><small>🔎 '+s.dica+'</small></p>':'')
+ +'<div class="opts">'+sh(s.o.map((t,i)=>[t,i==0])).map(x=>btn(s.en?tl(x[0]):x[0],'ans(this,'+(x[1]?1:0)+')','opt ans')).join('')+'</div>'
+ +'<div class="row">'+btn(tr('↩ Voltar ao caminho','↩ Back to the path'),'cancel()')+'</div>')}
+const mark=(el,ok)=>{el.classList.add(ok?'ok':'bad');el.insertAdjacentText('afterbegin',ok?'✅ ':'❌ ')};
+function ans(el,ok){if(busy||el.disabled)return;mark(el,ok);
+ if(ok){busy=true;G.score+=100;sfx('ok');$('sr').textContent=tr('Certo! Mais 100 pontos.','Correct! 100 more points.');setTimeout(()=>{busy=false;card()},900)}
+ else{el.disabled=true;sfx('no');toast(tr('Tente de novo!','Try again!'));const next=$('ui').querySelector('.ans:not(:disabled)');if(next)next.focus({preventScroll:true})}}
+function card(){const s=G.s,c=s.cd;if(!c){next();return}ov='card';
+ const photo=c[0].toLowerCase().replace(/[^a-z0-9]+/g,'');
+ ui('<div class="pic">'+pic(s.sign,'scene','view')+(FOTOS.includes(photo)?'<img src="img/'+photo+'.jpg" alt="'+esc(c[0])+'">':'')+'</div>'
+ +head('📍 '+tl(c[0]))+'<p lang="'+TAG[lg()]+'">'+c[1]+'</p><p><i>'+c[2]+'</i></p>'
+ +(s.dica?'<p><small>🔎 '+s.dica+'</small></p>':'')
+ +(s.link?'<a class="opt" href="'+esc(s.link[0])+'" target="_blank" rel="noopener">'+s.link[1]+'</a>':'')
+ +'<div class="row">'+listen(c[1],G.d.v,tr('🔊 Ouvir','🔊 Listen'))+btn(tr('Continuar a viagem','Continue the trip'),'next()','opt main')+'</div>')}
+function next(){hide();if(!G.done.includes(G.f))G.done.push(G.f);const fs=G.d.fases,rem=fs.map((f,i)=>i).filter(i=>!G.done.includes(i));
+ if(!rem.length){finish();return}
+ if(!fs[rem[0]].free){load(rem[0]);return}
+ ov='hub';ui(head(tr('🗺️ Para onde agora?','🗺️ Where to now?'))+'<p>'+tr('Escolha o próximo lugar '+inD(G.d)+'. '+(rem.length==1?'Falta 1 lugar.':'Faltam '+rem.length+' lugares.'),'Choose the next place '+inD(G.d)+'. '+pl(rem.length,'place','places')+' to go.')+'</p><div class="opts">'+rem.filter(i=>fs[i].free).map(i=>btn(pic(fs[i].sign,'scene','thumb')+'<span>'+fs[i].l+'</span>','hide();load('+i+')','opt place')).join('')+'</div>')}
+function finish(){trip=false;paused=null;const key=stampKey(G.d,lg());stamps[key]=new Date().toLocaleDateString('pt-BR');sv();sfx('stamp');ov='stamp';
+ ui(head(tr('🛂 Carimbo no passaporte!','🛂 A new passport stamp!'))+'<p class="center"><span class="stamp" style="color:#a31f18">'+dl(G.d)+(other(G.d)?'<br><small>'+langName(lg())+'</small>':'')+'<br>'+stamps[key]+'</span></p><p>'+tr('Você completou todos os lugares ','You visited every place ')+ofD(G.d)+'.</p><div class="opts">'+btn(tr('📝 Revisar o vocabulário','📝 Review the words'),'review()','opt main')+'</div>')}
+
+/* ===== choosing the language, where there are two ===== */
+function langView(i){if(ov=='lang'||busy)return;push();ov='lang';const d=DEST[i],o=other(d),pt=o.lang=='pt',go=l=>'begin('+i+',\''+l+'\')';
+ ui(head(pt?'🗣️ <span lang="en">Which language?</span> · Qual idioma?':'🗣️ Qual idioma você quer aprender?')+'<p class="center">'+dl(d)+'</p><div class="opts">'
+ +btn(pt?'<span lang="pt-BR">Inglês</span> · <span lang="en">Learn English</span>':'Inglês',go('en'),'opt main')+btn(pt?'<span lang="pt-BR">Português</span> · <span lang="en">Learn Portuguese</span>':'Espanhol',go(o.lang),'opt main')+'</div><p><small>'
+ +(pt?'Em português, perguntas e instruções ficam em inglês. · <span lang="en">In Portuguese mode, questions and instructions are in English.</span>':'Em espanhol, as perguntas e explicações continuam em português.')
+ +'</small></p><div class="opts">'+btn(pt?'<span lang="pt-BR">Voltar</span> · <span lang="en">Back</span>':'Voltar','cancel()')+'</div>');
+ $('ui').querySelector('.opt').focus({preventScroll:true})}
+
+/* ===== choosing the character ===== */
+const heroPic=(i,cls)=>'<canvas'+(cls?' class="'+cls+'"':'')+' data-art="hero" data-hero="'+i+'" aria-hidden="true"></canvas>';
+/* "dest" is the trip waiting for the choice, when this is the first one */
+function heroView(dest){if(ov=='hero'||busy)return;push();ov='hero';pending=dest==null?null:dest;
+ ui(head(tr('🧳 Quem vai viajar?','🧳 Who is travelling?'))+'<p>'+tr('Escolha seu personagem.','Choose your character.')+'</p><div class="heroes">'+ART.heroes.map((h,i)=>'<button type="button" class="opt hero" aria-pressed="'+(i===hero)+'" aria-label="'+tr(h.name,h.en)+'" onclick="pickHero('+i+')">'+heroPic(i)+'</button>').join('')+'</div><div class="opts">'+btn(tr('Voltar','Back'),'cancel()')+'</div>');
+ $('ui').querySelectorAll('.hero')[hero||0].focus({preventScroll:true})}
+function pickHero(i){hero=i;ART.setHero(i);try{localStorage.setItem('xq_hero',i)}catch(e){}
+ const go=pending;pending=null;pop();
+ if(go!=null)start(go);else if(ov=='title')goHome();else dirty=true}
+
+/* ===== review and summary ===== */
+let quizzing=false;
+function review(){ov='review';quizzing=true;const pool=G.col.length>=3?G.col:G.d.fases.flatMap(f=>f.w);qs=sh(pool).slice(0,8);rq=0;rs=0;rr=[];showQ()}
+/* two wrong answers that cannot also be read as right */
+function wrong(word,pt){const own=[pt,...ALL[lg()].filter(x=>x[0]==word).map(x=>x[1])];
+ const barred=new Set(own.flatMap(t=>[t,...PARECIDAS.filter(g=>g.includes(t)).flat()]));
+ return sh([...new Set(ALL[lg()].map(x=>x[1]))].filter(t=>!barred.has(t))).slice(0,2)}
+function showQ(){if(rq>=qs.length){sfx('ok');summary();return}
+ const[w,pt]=qs[rq],o=sh([pt,...wrong(w,pt)]);
+ ui('<small>'+tr('Revisão '+(rq+1)+' de ','Review '+(rq+1)+' of ')+qs.length+'</small>'+head(tr('O que significa “','What does “')+tl(w)+tr('”?','” mean?'))
+ +'<div class="opts">'+listen(w,accent(w),tr('🔊 Ouvir','🔊 Listen'))+'</div><div class="opts">'+o.map(t=>btn(t,'rAns(this,'+(t==pt?1:0)+')','opt ans')).join('')+'</div>')}
+function rAns(el,ok){if(busy)return;busy=true;const[w,pt]=qs[rq],all=[...$('ui').querySelectorAll('.ans')];
+ $('ui').querySelectorAll('.opt').forEach(b=>b.disabled=true);
+ if(!ok){const right=all.find(b=>b.textContent==pt);if(right)mark(right,1)}
+ mark(el,ok);sfx(ok?'ok':'no');if(ok)rs++;rr.push([w,ok]);
+ $('sr').textContent=ok?tr('Certo!','Correct!'):tr('Errado. A resposta certa é ','Wrong. The right answer is ')+pt+'.';
+ setTimeout(()=>{busy=false;rq++;showQ()},ok?900:1800)}
+function summary(){ov='sum';quizzing=false;const rm=new Map(rr),pts=G.score+rs*20;
+ SUM=dn(G.d)+(other(G.d)?' · '+langName(lg()):'')+'\n'+G.col.map(w=>w[0]+' = '+w[1]).join('\n');
+ ui(head(tr('📒 Resumo para o caderno','📒 Summary for your notebook'))+'<p>'+dl(G.d)+(other(G.d)?' · '+langName(lg()):'')+' · '+tr(pl(pts,'ponto','pontos')+' · '+pl(rs,'acerto','acertos')+' em '+pl(qs.length,'pergunta','perguntas')+' da revisão.',pl(pts,'point','points')+' · '+rs+' right out of '+pl(qs.length,'review question','review questions')+'.')+'</p>'
+ +(G.col.length?'<div class="grid">'+G.col.map(w=>wordButton(w[0],w[1],rm.has(w[0])?(rm.get(w[0])?'✅ ':'❌ '):'')).join('')+'</div>':'<p>'+tr('Nenhuma palavra coletada nesta viagem.','No words collected on this trip.')+'</p>')
+ +'<div class="opts">'+btn(tr('📋 Copiar lista','📋 Copy list'),'copySum()')+btn(tr('🛂 Passaporte','🛂 Passport'),'passport()')+btn(tr('🌍 Outro destino','🌍 Another destination'),'goHome()','opt main')+'</div>')}
+function copySum(){const no=()=>toast(tr('Não foi possível copiar','Could not copy'));try{navigator.clipboard.writeText(SUM).then(()=>toast(tr('Lista copiada!','List copied!')),no)}catch(e){no()}}
+
+/* the game advances 60 times a second, whatever the screen refresh rate */
+let last=0,acc=0;
+function loop(now){acc+=Math.min(100,now-last);last=now;
+ while(acc>=1000/60){acc-=1000/60;T++;if(!ov)step()}
+ /* behind a dialog the scene only needs a few frames a second */
+ if(!ov||dirty||document.body.classList.contains('home')||T-drawn>=6){draw();drawn=T;dirty=false}
+ hud();$('talk').classList.toggle('near',!ov&&G.near);
+ requestAnimationFrame(loop)}
+G={d:DEST[0],score:0,col:[],cam:0,done:[]};load(0);fit();goHome();requestAnimationFrame(t=>{last=t;loop(t)});
+</script>
+</body>
+</html>
